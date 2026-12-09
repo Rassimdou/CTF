@@ -1,0 +1,7 @@
+# Local-only. Never push these.
+# books/   = copyrighted PDFs + their text extractions
+# private/ = techniques learned on bug-bounty programs (names private targets)
+books/
+private/
+__pycache__/
+node_modules/

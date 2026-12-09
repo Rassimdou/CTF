@@ -1,0 +1,10 @@
+<!doctype html>
+<form>
+  <input type="hidden" name="csrf" value="9f3a1c">
+  <div id="box" style="background:lightblue;position:fixed !important;top:0;left:0;width:100%;height:100%;z-index:99999;banana:yellow;">I am the email box</div>
+  <button>Save</button>
+</form>
+<p>I am the webmail interface</p>
+<style>
+ input[name=csrf][value^="9"]{background:url(/leak-self)}
+</style>

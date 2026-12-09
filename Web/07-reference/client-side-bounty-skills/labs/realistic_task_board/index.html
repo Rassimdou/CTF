@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8fb">
+    <meta name="description" content="A calm, local task board for the work that matters.">
+    <title>Daymark — Task board</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Daymark home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none"><path d="M8 7h12l5 5v13H8V7Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 7v5h5M12 17h9M12 21h6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span>daymark<span class="brand-period">.</span></span>
+        </a>
+        <div class="topbar-actions">
+          <span class="save-note"><span class="save-dot" aria-hidden="true"></span> Saved on this device</span>
+          <button class="button button-primary" id="newTaskTop" type="button"><span class="button-plus" aria-hidden="true">+</span> New task</button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <section class="welcome" aria-labelledby="pageTitle">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span> YOUR WORKSPACE</p>
+            <h1 id="pageTitle">Make space for what matters.</h1>
+            <p class="welcome-description">A clear view of what's moving, what's next, and what's done.</p>
+          </div>
+          <div class="today-card" aria-label="Today's date">
+            <span class="today-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span><small>TODAY</small><strong id="todayLabel"></strong></span>
+          </div>
+        </section>
+
+        <section class="overview" aria-label="Task overview">
+          <div class="overview-card">
+            <span class="overview-icon overview-icon-open" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 7.5h14M5 12h10M5 16.5h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </span>
+            <span class="overview-copy"><strong id="openCount">0</strong><span>Open tasks</span></span>
+          </div>
+          <div class="overview-card">
+            <span class="overview-icon overview-icon-due" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="overview-copy"><strong id="weekCount">0</strong><span>Due this week</span></span>
+          </div>
+          <div class="overview-card">
+            <span class="overview-icon overview-icon-done" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="m8.5 12 2.4 2.5 4.7-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="overview-copy"><strong id="doneCount">0</strong><span>Completed</span></span>
+          </div>
+        </section>
+
+        <section class="workspace" aria-labelledby="boardTitle">
+          <div class="workspace-heading">
+            <div>
+              <p class="eyebrow">YOUR BOARD</p>
+              <h2 id="boardTitle">Tasks <span class="total-count" id="totalCount">0</span></h2>
+            </div>
+            <p>Keep every next step in sight.</p>
+          </div>
+
+          <div class="filters" role="search" aria-label="Find tasks">
+            <label class="search-field">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" stroke="currentColor" stroke-width="1.8"/><path d="m15.7 15.7 4.2 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="visually-hidden">Search tasks</span>
+              <input id="searchInput" type="search" placeholder="Search tasks..." autocomplete="off">
+            </label>
+            <label class="select-field"><span class="visually-hidden">Filter by status</span><select id="statusFilter"><option value="all">All statuses</option><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select></label>
+            <label class="select-field"><span class="visually-hidden">Filter by due date</span><select id="dueFilter"><option value="all">Any due date</option><option value="overdue">Overdue</option><option value="next7">Next 7 days</option><option value="nodate">No due date</option></select></label>
+            <button class="clear-filters" id="clearFilters" type="button" hidden>Clear filters</button>
+          </div>
+          <p class="filter-summary" id="filterSummary" aria-live="polite" hidden></p>
+
+          <div class="board" id="board">
+            <section class="column" data-status="todo" aria-labelledby="todoHeading">
+              <header class="column-heading"><div class="column-title"><span class="column-dot dot-todo" aria-hidden="true"></span><h3 id="todoHeading">To do</h3><span class="column-count" data-count="todo">0</span></div><p>Ready when you are</p></header>
+              <div class="card-list" data-list="todo"></div>
+              <button class="add-column-task" data-add="todo" type="button"><span aria-hidden="true">+</span> Add a task</button>
+            </section>
+            <section class="column" data-status="doing" aria-labelledby="doingHeading">
+              <header class="column-heading"><div class="column-title"><span class="column-dot dot-doing" aria-hidden="true"></span><h3 id="doingHeading">In progress</h3><span class="column-count" data-count="doing">0</span></div><p>Moving forward</p></header>
+              <div class="card-list" data-list="doing"></div>
+              <button class="add-column-task" data-add="doing" type="button"><span aria-hidden="true">+</span> Add a task</button>
+            </section>
+            <section class="column" data-status="done" aria-labelledby="doneHeading">
+              <header class="column-heading"><div class="column-title"><span class="column-dot dot-done" aria-hidden="true"></span><h3 id="doneHeading">Done</h3><span class="column-count" data-count="done">0</span></div><p>Worth celebrating</p></header>
+              <div class="card-list" data-list="done"></div>
+              <button class="add-column-task" data-add="done" type="button"><span aria-hidden="true">+</span> Add a task</button>
+            </section>
+          </div>
+        </section>
+        <p class="privacy-note">Your tasks stay in this browser. A shared link contains a snapshot of the task you choose to share.</p>
+      </main>
+    </div>
+
+    <dialog class="task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
+      <div class="dialog-heading">
+        <div><p class="eyebrow" id="dialogEyebrow">ADD TO YOUR BOARD</p><h2 id="dialogTitle">New task</h2></div>
+        <button class="icon-button close-button" id="closeDialog" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <form id="taskForm" novalidate>
+        <label class="form-field" for="taskTitle"><span>Task title <b aria-hidden="true">*</b></span><input id="taskTitle" name="title" type="text" maxlength="120" placeholder="What needs to get done?" required></label>
+        <p class="field-error" id="titleError" hidden>Please add a task title.</p>
+        <label class="form-field" for="taskDescription"><span>Description</span><textarea id="taskDescription" name="description" rows="5" maxlength="2000" placeholder="Add the details you'll want later..."></textarea></label>
+        <div class="form-grid">
+          <label class="form-field" for="taskStatus"><span>Status</span><select id="taskStatus" name="status"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select></label>
+          <label class="form-field" for="taskDue"><span>Due date</span><input id="taskDue" name="due" type="date"></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-danger" id="deleteTask" type="button" hidden>Delete</button>
+          <span class="action-spacer"></span>
+          <button class="button button-ghost" id="shareTask" type="button" hidden>Copy link</button>
+          <button class="button button-ghost" id="cancelTask" type="button">Cancel</button>
+          <button class="button button-primary" id="saveTask" type="submit">Create task</button>
+        </div>
+      </form>
+      <section class="shared-preview" id="sharedPreview" hidden aria-label="Shared task preview">
+        <p class="preview-intro">Someone shared this task with you. Add a copy to your board to keep it here.</p>
+        <div class="preview-card"><span class="preview-status" id="previewStatus"></span><h3 id="previewTitle"></h3><p id="previewDescription"></p><span class="preview-due" id="previewDue"></span></div>
+        <div class="dialog-actions"><span class="action-spacer"></span><button class="button button-ghost" id="closePreview" type="button">Close</button><button class="button button-primary" id="addSharedTask" type="button">Add to my board</button></div>
+      </section>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

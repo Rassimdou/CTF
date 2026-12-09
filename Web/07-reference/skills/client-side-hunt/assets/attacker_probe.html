@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Client-side browser proof page</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: 14px ui-monospace, monospace; }
+  label.option { display: flex; align-items: center; gap: .5rem; font-weight: 400; }
+  label.option input { width: auto; margin: 0; }
+  button { margin: .75rem .5rem .75rem 0; padding: .55rem .8rem; }
+  #frames iframe { display: block; width: 100%; height: 180px; border: 1px solid #888; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #111; color: #def; padding: 1rem; min-height: 6rem; }
+</style>
+<h1>Client-side browser proof page</h1>
+<p>Run this page from an origin separate from the target. Tests start only when you click a button, and results stay in this tab. Use your own test account and in-scope URLs.</p>
+<label for="target">Target page or CORS URL</label>
+<input id="target" placeholder="https://target.example/feature">
+<label for="origin">Exact target origin for postMessage</label>
+<input id="origin" placeholder="https://target.example">
+<label for="messages">Messages (JSON array, in send order)</label>
+<textarea id="messages" rows="4">[{"type":"preview","value":"CSH_7f2"}]</textarea>
+<label for="delay">Delay between messages (milliseconds)</label>
+<input id="delay" type="number" min="0" max="10000" value="200">
+<label class="option" for="transfer_port"><input id="transfer_port" type="checkbox">Transfer a MessagePort with the first message</label>
+<button id="iframe">Load iframe and send messages</button>
+<button id="popup">Open popup and send messages</button>
+<label for="port_message">Message to send through the transferred port (JSON)</label>
+<textarea id="port_message" rows="2">{"type":"ping","value":"CSH_7f2"}</textarea>
+<button id="send_port">Send through port</button>
+<button id="cors">Read CORS response with credentials</button>
+<label for="socket">WebSocket URL</label>
+<input id="socket" placeholder="wss://target.example/socket">
+<button id="connect">Connect WebSocket</button>
+<label for="socket_message">Optional WebSocket message for your own data</label>
+<input id="socket_message" placeholder='{"type":"subscribe","id":"my-test-object"}'>
+<button id="send">Send WebSocket message</button>
+<h2>Observations</h2>
+<pre id="log" aria-live="polite"></pre>
+<div id="frames"></div>
+<script>
+const $ = id => document.getElementById(id);
+let socket;
+let activePort;
+let activeTargetWindow;
+function resetChannel() {
+  activePort?.close();
+  activePort = undefined;
+  activeTargetWindow = undefined;
+}
+function format(value) {
+  if (typeof value === 'string') return value;
+  const seen = new WeakSet();
+  try {
+    const encoded = JSON.stringify(value, (_, item) => {
+      if (typeof item === 'bigint') return `${item}n`;
+      if (item && typeof item === 'object') {
+        if (seen.has(item)) return '[repeated object]';
+        seen.add(item);
+      }
+      return item;
+    });
+    return encoded === undefined ? String(value) : encoded;
+  } catch (_) {
+    return '[unserializable value]';
+  }
+}
+function log(label, value) {
+  const line = `[${new Date().toISOString()}] ${label}` +
+    (value === undefined ? '' : ' ' + format(value));
+  $('log').textContent = ($('log').textContent + line + '\n').slice(-20000);
+}
+function targetConfig() {
+  const url = new URL($('target').value);
+  if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Target must be HTTP(S)');
+  const origin = $('origin').value.trim() || url.origin;
+  if (origin !== new URL(origin).origin) throw new Error('Target origin must be an exact origin');
+  const messages = JSON.parse($('messages').value);
+  if (!Array.isArray(messages) || messages.length > 20) throw new Error('Messages must be a JSON array of at most 20 items');
+  const transferPort = $('transfer_port').checked;
+  if (transferPort && !messages.length) throw new Error('A bootstrap message is required to transfer a port');
+  const delay = Math.min(10000, Math.max(0, Number($('delay').value) || 0));
+  return {url: url.href, origin, messages, delay, transferPort};
+}
+function pause(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+async function sendSequence(targetWindow, config) {
+  activeTargetWindow = targetWindow;
+  for (const [index, message] of config.messages.entries()) {
+    if (index === 0 && config.transferPort) {
+      const channel = new MessageChannel();
+      activePort = channel.port1;
+      activePort.onmessage = event => log('received on port', event.data);
+      activePort.onmessageerror = () => log('port message could not be decoded');
+      try { targetWindow.postMessage(message, config.origin, [channel.port2]); }
+      catch (error) { resetChannel(); throw error; }
+      log('attempted port transfer with message', message);
+    } else {
+      targetWindow.postMessage(message, config.origin);
+      log('attempted window message', message);
+    }
+    await pause(config.delay);
+  }
+}
+function sendPortMessage() {
+  if (!activePort) throw new Error('No port has been transferred');
+  const message = JSON.parse($('port_message').value);
+  activePort.postMessage(message);
+  log('attempted port message', message);
+}
+async function runIframe() {
+  const config = targetConfig();
+  resetChannel();
+  const frame = document.createElement('iframe');
+  frame.src = config.url;
+  $('frames').replaceChildren(frame);
+  await Promise.race([
+    new Promise(resolve => frame.addEventListener('load', resolve, {once: true})),
+    pause(5000),
+  ]);
+  await pause(100);
+  log('iframe load event; inspect frame policy and Network if messages fail');
+  await sendSequence(frame.contentWindow, config);
+}
+async function runPopup() {
+  const config = targetConfig();
+  resetChannel();
+  const popup = window.open(config.url, 'csh_probe_' + Date.now());
+  if (!popup) throw new Error('Popup blocked');
+  await pause(700);
+  await sendSequence(popup, config);
+}
+async function runCors() {
+  const url = new URL($('target').value);
+  if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Target must be HTTP(S)');
+  const response = await fetch(url, {credentials: 'include', cache: 'no-store'});
+  const body = await response.text();
+  log('CORS-readable response', {status: response.status, length: body.length, sample: body.slice(0, 1000)});
+}
+function runSocket() {
+  const url = new URL($('socket').value);
+  if (!['wss:', 'ws:'].includes(url.protocol)) throw new Error('Socket must be WS(S)');
+  socket = new WebSocket(url);
+  socket.onopen = () => log('WebSocket opened');
+  socket.onmessage = event => log('WebSocket received', String(event.data).slice(0, 1000));
+  socket.onerror = () => log('WebSocket error; inspect handshake in Network');
+  socket.onclose = event => log('WebSocket closed', {code: event.code, reason: event.reason});
+}
+window.addEventListener('message', event => log('received message', {
+  origin: event.origin, source_is_target: event.source === activeTargetWindow,
+  transferred_ports: event.ports.length, data: event.data,
+}));
+function bind(id, action) {
+  $(id).addEventListener('click', () => {
+    try { Promise.resolve(action()).catch(error => log('error', error.message)); }
+    catch (error) { log('error', error.message); }
+  });
+}
+bind('iframe', runIframe);
+bind('popup', runPopup);
+bind('send_port', sendPortMessage);
+bind('cors', runCors);
+bind('connect', runSocket);
+bind('send', () => {
+  if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error('Socket is not open');
+  socket.send($('socket_message').value);
+  log('WebSocket sent', $('socket_message').value);
+});
+const query = new URLSearchParams(location.search);
+for (const field of ['target', 'origin', 'messages', 'delay', 'port_message', 'socket', 'socket_message']) {
+  if (query.has(field)) $(field).value = query.get(field);
+}
+</script>
+</html>

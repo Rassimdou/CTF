@@ -1,0 +1,6 @@
+#EXTM3U
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-TARGETDURATION:10
+#EXTINF:5.0,
+http://e33efbdb4da484bbf5569e78a1bbb569.playat.flagyard.com/thumbnails/7686a7ad6d6aae3e.jpg
+#EXT-X-ENDLIST

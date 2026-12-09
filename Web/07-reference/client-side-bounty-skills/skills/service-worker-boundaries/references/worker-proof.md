@@ -1,0 +1,20 @@
+# Worker proof workbench
+
+## Establish the real worker path
+
+In DevTools Application, capture the registration's script URL, active/waiting/installing state, scope, and the page's `navigator.serviceWorker.controller`. Also inspect the actual `register()` call, worker source/imports, `Service-Worker-Allowed` header, `worker-src` policy, and script response type. A successful download does not imply activation or control of the victim page. The [MDN registration reference](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register) specifies the same-origin and scope checks; a wider scope requires the corresponding response header.
+
+| Hypothesis | Attacker-controlled input | Required victim path | Proof and negative control |
+| --- | --- | --- | --- |
+| Registration or import steering | Route/query/DOM/config value used to build a worker or import URL | Victim navigates a page that registers or updates the worker | Compare resolved script/import URL and actual fetched code with a clean input; confirm browser accepts origin, MIME, scope, CSP, and Trusted Types. |
+| Worker message confusion | Message data from a reachable page, popup, or other client | Worker handles the message while controlling a relevant page | Show an unauthorized action or response from an attacker-reachable sender; a listener accepting a harmless marker alone is insufficient. |
+| Request policy change | App request with explicit credentials/cache mode or route-dependent URL | Worker intercepts that exact request | Compare the request constructed by the page with the request sent by the worker and the server's own-account observation. Match the worker routing rule. |
+| Cache/session crossing | Own-account marker returned from a protected route | A later role/session loads a worker-controlled page | Compare two owned accounts and a clean profile; show the later user sees or can act on the first user's marker through normal UI. A local cache entry alone is not attacker access. |
+
+For each candidate, save a baseline and modified run with the same browser build, registration state, account role, navigation path, worker hash, and request/response metadata. Keep the response body or personal data out of shared notes; use a unique marker you created. Re-run after a fresh profile to rule out an old registration or cache entry. If an experiment creates a test registration, use a disposable profile and avoid unregistering an application's existing worker in a real user's profile.
+
+The [PortSwigger worker hijacking research](https://portswigger.net/research/hijacking-service-workers-via-dom-clobbering) shows that a DOM value can affect worker imports only when the application actually feeds it into the registration/import path. The [2026 Angular service-worker advisory](https://github.com/angular/angular/security/advisories/GHSA-95qp-cmmw-mgqv) shows a different boundary: reconstructing a request changed explicit credentials and cache options under particular worker configuration and versions. For that hypothesis, inspect the deployed `ngsw.json` manifest or project `ngsw-config.json` when available ([Angular's configuration docs](https://angular.dev/ecosystem/service-workers)), show the **dynamic route matches an `assetGroups` pattern**, and capture the page call with `credentials: 'omit'` or `cache: 'no-store'`. Then compare the worker's outbound request and the response/cache state using only own-account marker data. A version string or an unexpected Cache Storage entry alone does not prove disclosure. Treat import steering and request reconstruction as separate hypotheses with separate prerequisites.
+
+## Report gate
+
+Document the origin and role that can supply the input, the exact worker version/configuration and scope, why the victim page is controlled, the browser-observed transformation, and the resulting action or data exposure. State whether the effect survives reload, logout, or worker update only if directly tested. Use the program's own-account and created-resource rules; do not test persistence against other users.

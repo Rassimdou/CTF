@@ -1,0 +1,13 @@
+YES /app/server.js
+no  /app/index.js
+no  /app/app.js
+YES /app/package.json
+YES /flag.txt
+no  /app/flag.txt
+no  /app/flag
+no  /root/flag.txt
+no  /flag/flag.txt
+no  /home/flag.txt
+no  /var/www/flag.txt
+no  /app/.env
+no  /app/src/server.js
