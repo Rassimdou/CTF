@@ -4,7 +4,7 @@
 #   ./s kerberoast                full-text, case-insensitive, 1 line of context
 #   ./s -l "php://filter"         only the file names that match
 #   ./s -f privesc                find FILES whose path contains the word
-#   ./s -c ad shadow credentials  limit to a category (web, ad, machines) or a collection
+#   ./s -c ad shadow credentials  limit to a category (web, ad, machines, blockchain) or a collection
 #                                 inside one (name contains: cheat, write, ports, patt, course, ref, past, scripts, private, books)
 #
 # Multiple words = all on the same line, in any order.
@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
 done
 [ $# -gt 0 ] || { sed -n '2,11p' "$0"; exit 1; }
 
-RG=(rg --no-messages -i -g '!*.json' -g '!package-lock.json' -g '!.git' -g '!INDEX.md')
+RG=(rg --no-messages -i -g '!*.json' -g '!package-lock.json' -g '!.git' -g '!**/Web/INDEX.md')
 
 if [ "$mode" = files ]; then
   "${RG[@]}" --files "$scope" | sed "s|^$ROOT/||" | grep -i -- "$1" | sort

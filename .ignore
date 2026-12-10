@@ -1,0 +1,5 @@
+# ripgrep (the ./s search) reads this file. These three collections are gitignored (no licence, see
+# Blockchain/03-writeups/SOURCES.md) but must stay searchable on this machine.
+!Blockchain/03-writeups/htb-official/
+!Blockchain/03-writeups/multi-ctf-minaminao/
+!Blockchain/02-reference/DeFiVulnLabs/

@@ -5,3 +5,9 @@ books/
 private/
 __pycache__/
 node_modules/
+
+# Blockchain: third-party collections published WITHOUT a licence. Kept on disk, not in git.
+# Sources + how to re-download: Blockchain/03-writeups/SOURCES.md (fetch.sh). Delete these lines to track them.
+Blockchain/03-writeups/htb-official/
+Blockchain/03-writeups/multi-ctf-minaminao/
+Blockchain/02-reference/DeFiVulnLabs/
