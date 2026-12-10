@@ -18,9 +18,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLASSES = OrderedDict([
     ("XSS", r"xss|cross.site.script|html.injection|dom.based|dom.vulns|mxss|mutation.xss"),
     ("CSP bypass", r"csp"),
-    ("CSS injection / XS-Leaks", r"css.injection|xs.?leak|browser.state.leak"),
-    ("Prototype pollution / DOM clobbering", r"proto.*pollution|clobber"),
-    ("postMessage / cross-window", r"post.?message|web.message|browser.channel|named.window|tabnabbing"),
+    ("CSS injection / XS-Leaks", r"css.injection|xs.?leak|browser.state.leak|beyond.xss"),
+    ("Prototype pollution / DOM clobbering", r"proto.*pollution|clobber|beyond.xss"),
+    ("postMessage / cross-window", r"post.?message|web.message|browser.channel|named.window|tabnabbing|beyond.xss"),
     ("CSRF", r"csrf|cross.site.request"),
     ("CORS", r"cors"),
     ("Clickjacking", r"clickjack"),
@@ -34,6 +34,10 @@ CLASSES = OrderedDict([
     ("File upload", r"file.?upload|upload.insecure|web.shell"),
     ("Deserialization", r"deseriali|ysoserial|pickle|java.rmi"),
     ("PHP tricks / type juggling", r"type.juggling|php"),
+    ("Web crypto (hashes, block ciphers, PRNG)", r"crypto|hash_ext|padding.oracle|(?<![a-z])aes|(?<![a-z])rsa(?![a-z])|prng|hashes|jwt_forge|flask_session"),
+    ("Python / Flask / Django", r"python|flask|werkzeug|django|jinja"),
+    ("Node.js / Express", r"node|express|ejs|javascript.jail"),
+    ("Exploit scripts and bot payloads", r"^(http_session|blind_extract|race|exfil_server|smuggle|jwt_forge|flask_session|hash_ext|padding_oracle|werkzeug_pin)\.py$|^www$"),
     ("Auth / login / 2FA / password reset", r"auth(?!z)|login|2fa|mfa|password.reset|brute.force|account.takeover|(?<![a-z])ato(?![a-z])|session"),
     ("JWT", r"jwt|json.web.token"),
     ("OAuth / SAML / SSO", r"oauth|saml|(?<![a-z])sso(?![a-z])|oidc"),
@@ -58,7 +62,7 @@ CLASSES = OrderedDict([
 
 COLLECTIONS = [
     "01-cheatsheets", "02-writeups", "03-Web_Pentesting", "04-portswigger-kb",
-    "05-PayloadsAllTheThings", "06-courses", "07-reference", "08-past-ctf",
+    "05-PayloadsAllTheThings", "06-courses", "07-reference", "08-past-ctf", "scripts",
     "private", "books",
 ]
 DOC_EXT = {".md", ".html", ".pdf", ".txt", ".py", ".js", ".sh"}
